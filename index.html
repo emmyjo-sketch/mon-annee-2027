@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#7d1f3d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="2027">
+  <title>Mon année 2027</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <style>
+    :root{color-scheme:dark;--bg:#120a0e;--card:#24101a;--wine:#7d1f3d;--rose:#c98b96;--gold:#c6a15b;--ink:#f3e6e4}
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(circle at 50% -10%,#4a1228,var(--bg) 55%) fixed var(--bg);color:var(--ink);font:16px/1.55 Figtree,sans-serif}
+    main{max-width:640px;margin:auto;padding:28px 16px calc(76px + env(safe-area-inset-bottom))}
+    h1,h2,h3{font-family:"Bodoni Moda",Georgia,serif;font-weight:500;margin:0}
+    h1{font-size:2.8rem;font-style:italic;text-align:center}
+    h2{font-size:1.7rem;margin:38px 0 12px;color:var(--rose)}
+    p{margin:6px 0}
+    .goal{border:1px solid var(--wine);border-radius:120px 120px 14px 14px;background:var(--card);padding:30px 18px 18px;margin-bottom:14px;text-align:center}
+    .goal h3{font-size:1.5rem;color:var(--gold)}
+    .goal ul{text-align:left;padding-left:18px;font-size:.93rem}
+    progress{width:100%;height:8px;accent-color:var(--gold)}
+    input,button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--wine);border-radius:10px;padding:8px 10px}
+    input[type=number]{width:100px}
+    input[type=checkbox]{width:22px;height:22px;accent-color:var(--wine);flex:none;margin-top:2px}
+    button{cursor:pointer}
+    .main{background:var(--wine);width:100%;margin-top:12px}
+    .nav{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .task{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #4a2030;align-items:flex-start}
+    .task span{flex:1;outline-color:var(--gold);min-width:0}
+    .task small{color:var(--rose);white-space:nowrap}
+    .task button{border:0;padding:0 4px}
+    .done span{text-decoration:line-through;opacity:.55}
+    .fallback{border-left:3px solid var(--gold);padding:8px 12px;margin-top:14px;background:var(--card)}
+    details{border-bottom:1px solid var(--wine);padding:10px 0}
+    #install{display:none;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:10;background:var(--gold);color:#24101a;border:0;font-weight:600;padding:10px 14px;box-shadow:0 8px 24px #0008}
+  </style>
+</head>
+<body>
+<main>
+  <h1>Mon année 2027</h1>
+  <p style="text-align:center;color:var(--rose)">Régulière plutôt que parfaite.</p>
+
+  <h2>Cette semaine</h2>
+  <div class="nav"><button id="prev" aria-label="Semaine précédente">‹</button><strong id="label"></strong><button id="next" aria-label="Semaine suivante">›</button></div>
+  <p id="count"></p><div id="tasks"></div>
+  <div class="nav" style="margin-top:12px"><input id="new" placeholder="Nouvelle tâche" style="flex:1;min-width:0"><button id="add">Ajouter</button></div>
+  <button class="main" id="move">Reporter les tâches non faites à la semaine suivante</button>
+  <div class="fallback"><strong>Jour de fatigue : 10 minutes</strong><p>Choisis une seule chose : écrire 100 mots, réviser 5 mots de russe ou écouter 10 minutes d’anglais. Se reposer est aussi permis.</p></div>
+
+  <h2>Mes objectifs 2027</h2><div id="goals"></div>
+  <h2>Mes quatre premières semaines</h2><div id="plan"></div>
+  <p id="warn" style="color:var(--gold)"></p>
+</main>
+<button id="install">Installer l’application</button>
+<script>
+const G=[
+['roman','Mon roman',60000,11500,'mots',['Mars : 23 600 mots','Juin : 35 700 mots','Septembre : 47 900 mots','Décembre : 60 000 mots, premier jet fini']],
+['boxe','Boxe thaï',80,0,'séances',['Mars : 20 séances','Juin : 40 séances','Septembre : 60 séances','Décembre : 80 séances']],
+['russe','Russe, niveau A1',800,0,'mots appris',['Mars : 150 mots, me présenter','Juin : 350 mots, lire de courts textes','Septembre : 550 mots, suivre des vidéos faciles','Décembre : 800 mots, parler 5 minutes']],
+['anglais','Anglais C1',4,0,'étapes',['Mars : test diagnostic, choisir TOEFL ou IELTS','Juin : un entraînement complet par mois','Septembre : test blanc au niveau visé','Décembre : passer le test']],
+['univ','Médecine aux États-Unis',4,0,'étapes',['Mars : liste de 8 universités et de leurs aides','Juin : SAT blanc','Septembre : liste d’activités à jour','Décembre : brouillon d’essai et calendrier des candidatures']]];
+const base=(r,a,b,u)=>[[r[0],60],[r[1],60],[r[2],60],['Cours de boxe thaï n° 1',120],['Cours de boxe thaï n° 2',120],...[0,1,2,3,4].map(i=>['Russe : '+a[i%a.length],30]),...b.map(t=>['Anglais : '+t,50]),[u,60]].map(([t,m])=>({t,m,d:false}));
+const R=['Écrire 350 mots','Écrire 300 mots','Écrire 300 mots'];
+const W=[
+base(['Faire le plan des prochaines scènes et écrire 350 mots',R[1],R[2]],['salutations','se présenter','chiffres 1 à 10','10 mots du quotidien','réviser à voix haute'],['faire un test de niveau gratuit','comparer TOEFL et IELTS','regarder une vidéo et la résumer'],'Lister 8 universités américaines'),
+base(R,['la famille','« j’ai », « j’aime »','les jours','10 nouveaux mots','mini-dialogue'],['lire un article et noter 10 mots','écrire 200 mots','parler 5 minutes en s’enregistrant'],'Vérifier les aides pour étudiants étrangers'),
+base(R,['la nourriture','commander au café','les couleurs','10 nouveaux mots','écouter une vidéo facile'],['exercice de compréhension orale','écrire 250 mots','oral de 5 minutes'],'Comprendre le SAT et ses dates'),
+base(['Écrire 350 mots','Écrire 300 mots','Relire le mois et écrire 300 mots'],['les lieux','poser une question','l’heure','réviser le mois','me présenter en 1 minute'],['exercice type TOEFL ou IELTS','écrire 250 mots','bilan du mois'],'Noter mes activités et faire le bilan')];
+
+const KEY='annee2027_v2';
+let S={w:W.map(wk=>wk.map(x=>({...x}))),p:{}},ok=true;
+try{
+  const raw=localStorage.getItem(KEY);
+  if(raw){const parsed=JSON.parse(raw);if(parsed&&Array.isArray(parsed.w)&&parsed.p)S=parsed;}
+}catch(e){ok=false}
+
+const $=id=>document.getElementById(id);
+const warn=()=>{$('warn').textContent=ok?'':'Les tâches ne sont pas enregistrées dans ce navigateur.'};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));ok=true}catch(e){ok=false}warn()};
+const start=new Date(2027,0,4);
+let n=Math.max(0,Math.floor((Date.now()-start)/6048e5));
+const week=i=>{while(S.w.length<=i)S.w.push(base(R,['réviser','10 nouveaux mots','une vidéo','lire un texte court','parler à voix haute'],['compréhension','écriture','oral'],'Avancer le dossier universités'));return S.w[i]};
+const date=i=>new Date(2027,0,4+7*i).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+
+function draw(){
+ const L=week(n);$('label').textContent='Semaine du '+date(n);
+ $('count').textContent=L.filter(x=>x.d).length+' sur '+L.length+' tâches faites';
+ $('tasks').replaceChildren(...L.map((x,i)=>el('div',{className:'task'+(x.d?' done':'')},
+  el('input',{type:'checkbox',checked:x.d,onchange:e=>{x.d=e.target.checked;save();draw()}}),
+  el('span',{textContent:x.t,contentEditable:'true',oninput:e=>{x.t=e.target.textContent;save()}}),
+  el('small',{textContent:x.m?x.m+' min':''}),
+  el('button',{textContent:'×',ariaLabel:'Supprimer',onclick:()=>{L.splice(i,1);save();draw()}}))));
+ $('plan').replaceChildren(...[0,1,2,3].map(i=>el('details',{},el('summary',{textContent:'Semaine du '+date(i)}),
+  ...week(i).map(x=>el('p',{textContent:(x.d?'✓ ':'• ')+x.t+(x.m?' ('+x.m+' min)':'')})))));
+}
+
+$('goals').replaceChildren(...G.map(([id,name,max,from,unit,steps])=>{
+ const v=Math.max(0,Number(S.p[id]??from)||0),bar=el('progress',{max,value:v});
+ return el('div',{className:'goal'},el('h3',{textContent:name}),el('p',{textContent:'Objectif : '+max.toLocaleString('fr-FR')+' '+unit}),bar,
+  el('p',{},'J’en suis à ',el('input',{type:'number',min:0,max,value:v,oninput:e=>{
+    const val=Math.max(0,Math.min(max,Number(e.target.value)||0));
+    S.p[id]=val;bar.value=val;save();
+  }})),
+  el('ul',{},...steps.map(s=>el('li',{textContent:s}))))}));
+
+$('prev').onclick=()=>{n=Math.max(0,n-1);draw()};
+$('next').onclick=()=>{n++;draw()};
+$('add').onclick=()=>{const t=$('new').value.trim();if(t){week(n).push({t,m:0,d:false});$('new').value='';save();draw()}};
+$('new').addEventListener('keydown',e=>{if(e.key==='Enter')$('add').click()});
+$('move').onclick=()=>{const L=week(n),rest=L.filter(x=>!x.d);week(n+1).push(...rest.map(x=>({...x})));S.w[n]=L.filter(x=>x.d);n++;save();draw()};
+draw();warn();
+
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('install').style.display='block'});
+$('install').addEventListener('click',async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;$('install').style.display='none'});
+window.addEventListener('appinstalled',()=>{$('install').style.display='none'});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body>
+</html>
